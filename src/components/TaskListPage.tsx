@@ -67,7 +67,10 @@ export function TaskListPage({ onOpenTimer, onAllComplete, refreshKey }: Props) 
     setStreak(getStreak());
   }, []);
 
+  // Syncing state from the localStorage store when the viewed day (or an
+  // external refresh) changes is the intended use of an effect here.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     reload(currentDateKey);
   }, [currentDateKey, refreshKey, reload]);
 

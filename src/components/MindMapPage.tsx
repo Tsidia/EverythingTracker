@@ -73,6 +73,9 @@ export function MindMapPage() {
   const [rewiring, setRewiring] = useState<string | null>(null);
   const [rewirePos, setRewirePos] = useState<{ x: number; y: number } | null>(null);
   const [rewireTarget, setRewireTarget] = useState<string | null>(null);
+  // Measured canvas size, kept in state so render math reacts to resizes
+  // instead of reading the ref during render.
+  const [wrapSize, setWrapSize] = useState({ w: window.innerWidth, h: window.innerHeight - 100 });
   const panStart = useRef({ x: 0, y: 0 });
   const dragOffset = useRef({ x: 0, y: 0 });
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -84,6 +87,20 @@ export function MindMapPage() {
   useEffect(() => {
     dataRef.current = data;
   }, [data]);
+
+  // Track the canvas size for the screen-coordinate math.
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      setWrapSize({ w: rect.width, h: rect.height });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const persist = useCallback((d: MindMapData) => {
     setData(d);
@@ -268,10 +285,8 @@ export function MindMapPage() {
     setDragging(id);
   };
 
-  const wrapW = wrapRef.current?.getBoundingClientRect().width || window.innerWidth;
-  const wrapH = wrapRef.current?.getBoundingClientRect().height || window.innerHeight - 100;
-  const centerX = wrapW / 2;
-  const centerY = wrapH / 2;
+  const centerX = wrapSize.w / 2;
+  const centerY = wrapSize.h / 2;
 
   return (
     <div className="mindmap-page">
