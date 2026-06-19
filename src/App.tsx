@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import type { Task } from './types';
 import { useTimer } from './useTimer';
+import { useVisualViewportFollow } from './useVisualViewportFollow';
 import { useSettings } from './settings';
 import { TaskListPage } from './components/TaskListPage';
 import { StatsPage } from './components/StatsPage';
@@ -20,6 +21,7 @@ function App() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [timerState, timerActions] = useTimer();
   const [settings] = useSettings();
+  useVisualViewportFollow();
 
   // Apply theme to <body>
   useEffect(() => {

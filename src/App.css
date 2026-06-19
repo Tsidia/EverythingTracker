@@ -67,6 +67,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 100;
+  transform: translate(var(--vv-x, 0px), var(--vv-y, 0px));
 }
 
 .nav-btn {
@@ -429,8 +430,8 @@ body {
 
 /* Day nav arrows */
 .day-nav {
-  position: absolute;
-  top: 50%;
+  position: fixed;
+  top: calc(var(--vv-y, 0px) + var(--vv-h, 100vh) / 2);
   transform: translateY(-50%);
   width: 48px;
   height: 120px;
@@ -443,7 +444,7 @@ body {
   font-size: 32px;
   cursor: pointer;
   opacity: 0.3;
-  transition: all 0.3s;
+  transition: opacity 0.3s, color 0.3s;
   z-index: 10;
 }
 
@@ -453,11 +454,13 @@ body {
 }
 
 .day-nav.left {
-  left: 8px;
+  left: calc(var(--vv-x, 0px) + 8px);
+  right: auto;
 }
 
 .day-nav.right {
-  right: 8px;
+  left: auto;
+  right: calc(100vw - var(--vv-x, 0px) - var(--vv-w, 100vw) + 8px);
 }
 
 /* Edit modal */
@@ -823,6 +826,9 @@ body {
   border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
   align-items: center;
+  transform: translate(var(--vv-x, 0px), var(--vv-y, 0px));
+  position: relative;
+  z-index: 50;
 }
 
 .mindmap-toolbar .btn {
