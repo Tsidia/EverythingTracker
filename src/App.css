@@ -927,6 +927,42 @@ body {
   fill: none;
 }
 
+/* Wide invisible hit area layered over each connection line */
+.mindmap-line-hit {
+  stroke: transparent;
+  stroke-width: 18;
+  fill: none;
+  pointer-events: stroke;
+  cursor: grab;
+}
+
+.mindmap-line-hit:hover {
+  stroke: var(--accent-glow);
+  opacity: 0.25;
+}
+
+/* Live line shown while re-parenting a connection */
+.mindmap-line-rewire {
+  stroke: var(--accent-glow);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 5;
+  fill: none;
+  pointer-events: none;
+}
+
+.mindmap-line-rewire.valid {
+  stroke-dasharray: none;
+  stroke-width: 3;
+}
+
+.mindmap-rewire-target {
+  fill: none;
+  stroke: var(--accent-glow);
+  stroke-width: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 0 8px var(--accent-glow));
+}
+
 /* Text editing in mind map */
 .mindmap-text-edit {
   background: transparent;

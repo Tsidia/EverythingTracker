@@ -24,6 +24,43 @@ async function resizeImage(file: File): Promise<string> {
   return canvas.toDataURL('image/jpeg', 0.82);
 }
 
+// All ids reachable as children/grandchildren/... of `id`.
+function descendantIds(nodes: MindMapNode[], id: string): Set<string> {
+  const set = new Set<string>();
+  const walk = (pid: string) => {
+    for (const n of nodes) {
+      if (n.parentId === pid) {
+        set.add(n.id);
+        walk(n.id);
+      }
+    }
+  };
+  walk(id);
+  return set;
+}
+
+// A reparent is valid only if it doesn't point a node at itself, its current
+// parent (no-op), or one of its own descendants (which would form a cycle).
+function isValidReparent(nodes: MindMapNode[], childId: string, targetId: string): boolean {
+  if (targetId === childId) return false;
+  const child = nodes.find(n => n.id === childId);
+  if (child && child.parentId === targetId) return false;
+  return !descendantIds(nodes, childId).has(targetId);
+}
+
+// Topmost node whose box contains the given canvas-local point, or null.
+function nodeAtPoint(data: MindMapData, localX: number, localY: number, cx: number, cy: number): string | null {
+  for (let i = data.nodes.length - 1; i >= 0; i--) {
+    const n = data.nodes[i];
+    const sx = n.x * data.zoom + data.viewX + cx - (n.width * data.zoom) / 2;
+    const sy = n.y * data.zoom + data.viewY + cy - (n.height * data.zoom) / 2;
+    if (localX >= sx && localX <= sx + n.width * data.zoom && localY >= sy && localY <= sy + n.height * data.zoom) {
+      return n.id;
+    }
+  }
+  return null;
+}
+
 export function MindMapPage() {
   const [settings] = useSettings();
   const [data, setData] = useState<MindMapData>(() => getMindMap());
@@ -31,11 +68,22 @@ export function MindMapPage() {
   const [dragging, setDragging] = useState<string | null>(null);
   const [panning, setPanning] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  // Reparenting a connection: the node whose parent-link is being dragged,
+  // the live cursor position (canvas-local), and the hovered valid drop target.
+  const [rewiring, setRewiring] = useState<string | null>(null);
+  const [rewirePos, setRewirePos] = useState<{ x: number; y: number } | null>(null);
+  const [rewireTarget, setRewireTarget] = useState<string | null>(null);
   const panStart = useRef({ x: 0, y: 0 });
   const dragOffset = useRef({ x: 0, y: 0 });
   const wrapRef = useRef<HTMLDivElement>(null);
 
   const selected = data.nodes.find(n => n.id === selectedId) || null;
+
+  // Latest data for window-level move handler without re-subscribing each change.
+  const dataRef = useRef(data);
+  useEffect(() => {
+    dataRef.current = data;
+  }, [data]);
 
   const persist = useCallback((d: MindMapData) => {
     setData(d);
@@ -152,7 +200,16 @@ export function MindMapPage() {
         return next;
       });
     }
-  }, [panning, dragging]);
+    if (rewiring) {
+      const rect = wrapRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const localX = e.clientX - rect.left;
+      const localY = e.clientY - rect.top;
+      setRewirePos({ x: localX, y: localY });
+      const hit = nodeAtPoint(dataRef.current, localX, localY, rect.width / 2, rect.height / 2);
+      setRewireTarget(hit && isValidReparent(dataRef.current.nodes, rewiring, hit) ? hit : null);
+    }
+  }, [panning, dragging, rewiring]);
 
   const handleMouseUp = useCallback(() => {
     if (panning) {
@@ -163,7 +220,24 @@ export function MindMapPage() {
       setDragging(null);
       saveMindMap(data);
     }
-  }, [panning, dragging, data]);
+    if (rewiring) {
+      if (rewireTarget) updateNode(rewiring, { parentId: rewireTarget });
+      setRewiring(null);
+      setRewirePos(null);
+      setRewireTarget(null);
+    }
+  }, [panning, dragging, data, rewiring, rewireTarget, updateNode]);
+
+  // Grab a connection line to re-route the child's parent link.
+  const handleLineMouseDown = (childId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const rect = wrapRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    setSelectedId(childId);
+    setRewiring(childId);
+    setRewirePos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+    setRewireTarget(null);
+  };
 
   useEffect(() => {
     window.addEventListener('mousemove', handleMouseMove);
@@ -221,21 +295,54 @@ export function MindMapPage() {
           {data.nodes.filter(n => n.parentId).map(node => {
             const parent = data.nodes.find(p => p.id === node.parentId);
             if (!parent) return null;
+            // The line being rewired is replaced by the live drag line below.
+            if (rewiring === node.id) return null;
             const x1 = (parent.x) * data.zoom + data.viewX + centerX;
             const y1 = (parent.y) * data.zoom + data.viewY + centerY;
             const x2 = (node.x) * data.zoom + data.viewX + centerX;
             const y2 = (node.y) * data.zoom + data.viewY + centerY;
             return (
+              <g key={`line-${node.id}`}>
+                <line className="mindmap-line" x1={x1} y1={y1} x2={x2} y2={y2} />
+                {/* Wide transparent hit area so the line is easy to grab. */}
+                <line
+                  className="mindmap-line-hit"
+                  x1={x1}
+                  y1={y1}
+                  x2={x2}
+                  y2={y2}
+                  onMouseDown={e => handleLineMouseDown(node.id, e)}
+                />
+              </g>
+            );
+          })}
+
+          {/* Highlight ring around a valid drop target */}
+          {rewireTarget && (() => {
+            const t = data.nodes.find(n => n.id === rewireTarget);
+            if (!t) return null;
+            const tx = t.x * data.zoom + data.viewX + centerX;
+            const ty = t.y * data.zoom + data.viewY + centerY;
+            const r = (Math.max(t.width, t.height) * data.zoom) / 2 + 6;
+            return <circle className="mindmap-rewire-target" cx={tx} cy={ty} r={r} />;
+          })()}
+
+          {/* Live rewire line: child end anchored, free end follows the cursor */}
+          {rewiring && rewirePos && (() => {
+            const child = data.nodes.find(n => n.id === rewiring);
+            if (!child) return null;
+            const x2 = child.x * data.zoom + data.viewX + centerX;
+            const y2 = child.y * data.zoom + data.viewY + centerY;
+            return (
               <line
-                key={`line-${node.id}`}
-                className="mindmap-line"
-                x1={x1}
-                y1={y1}
+                className={`mindmap-line-rewire ${rewireTarget ? 'valid' : ''}`}
+                x1={rewirePos.x}
+                y1={rewirePos.y}
                 x2={x2}
                 y2={y2}
               />
             );
-          })}
+          })()}
         </svg>
 
         {/* Nodes */}
@@ -262,7 +369,7 @@ export function MindMapPage() {
 
       {settings.showHints && (
         <div className="hint-row mindmap-hint">
-          Click a node to select · Double-click to edit · Drag to move · Scroll to zoom · Delete key removes selected
+          Click a node to select · Double-click to edit · Drag to move · Drag a connection line to re-parent · Scroll to zoom · Delete key removes selected
         </div>
       )}
     </div>
