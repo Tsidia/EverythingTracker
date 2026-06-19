@@ -78,11 +78,27 @@ export function TaskListPage({ onOpenTimer, onAllComplete, refreshKey }: Props) 
     setStreak(getStreak());
   };
 
-  const navigate = (dir: number) => {
-    const d = new Date(currentDateKey + 'T00:00:00');
-    d.setDate(d.getDate() + dir);
-    setCurrentDateKey(dateToKey(d));
-  };
+  const navigate = useCallback((dir: number) => {
+    setCurrentDateKey(key => {
+      const d = new Date(key + 'T00:00:00');
+      d.setDate(d.getDate() + dir);
+      return dateToKey(d);
+    });
+  }, []);
+
+  // Left/right arrow keys navigate between days
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      if (editTask) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
+      navigate(e.key === 'ArrowLeft' ? -1 : 1);
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [editTask, navigate]);
 
   const toggleComplete = (taskId: string, e: React.MouseEvent) => {
     e.stopPropagation();
