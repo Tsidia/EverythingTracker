@@ -1,0 +1,4 @@
+# Both optional at runtime: without zeroconf there is no <name>.local address
+# (direct IPs still work), without qrcode pairing shows the code as text.
+zeroconf
+qrcode

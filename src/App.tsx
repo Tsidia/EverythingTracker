@@ -11,14 +11,20 @@ import { TimerModal } from './components/TimerModal';
 import { Celebration } from './components/Celebration';
 import { getDayData, saveDayData } from './store';
 import { playCompletionSound, playAllCompleteSound } from './sounds';
+import { isServerBacked, isDemoHost, subscribeServerRefresh, DOWNLOAD_URL } from './server';
 import './App.css';
 
 type Tab = 'tasks' | 'stats' | 'mindmap' | 'settings';
+
+const DEMO_BANNER_KEY = 'et_demo_banner_dismissed';
 
 function App() {
   const [tab, setTab] = useState<Tab>('tasks');
   const [celebrating, setCelebrating] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [demoBanner, setDemoBanner] = useState(
+    () => !isServerBacked() && isDemoHost() && !localStorage.getItem(DEMO_BANNER_KEY)
+  );
   const [timerState, timerActions] = useTimer();
   const [settings] = useSettings();
   useVisualViewportFollow();
@@ -27,6 +33,17 @@ function App() {
   useEffect(() => {
     document.body.classList.toggle('theme-light', settings.theme === 'light');
   }, [settings.theme]);
+
+  // When the desktop app pushes fresh data (another device changed something
+  // and this tab regained focus), remount the pages so they re-read the store.
+  useEffect(() => subscribeServerRefresh(() => setRefreshKey(k => k + 1)), []);
+
+  const dismissBanner = () => {
+    try {
+      localStorage.setItem(DEMO_BANNER_KEY, '1');
+    } catch { /* still dismiss for this session */ }
+    setDemoBanner(false);
+  };
 
   const openTimer = useCallback((task: Task, dateKey: string) => {
     timerActions.open(task, dateKey);
@@ -64,6 +81,19 @@ function App() {
 
   return (
     <div className="app">
+      {demoBanner && (
+        <div className="demo-banner">
+          <span>
+            This is the online demo. Your data stays in this browser only, and
+            clearing browser data erases it. The{' '}
+            <a href={DOWNLOAD_URL}>desktop app</a> keeps it on disk and serves
+            it to every device on your home network.
+          </span>
+          <button className="demo-banner-close" onClick={dismissBanner} aria-label="Dismiss">
+            ✕
+          </button>
+        </div>
+      )}
       <nav className="app-nav">
         <button
           className={`nav-btn ${tab === 'tasks' ? 'active' : ''}`}
@@ -107,8 +137,8 @@ function App() {
             refreshKey={refreshKey}
           />
         )}
-        {tab === 'stats' && <StatsPage />}
-        {tab === 'mindmap' && <MindMapPage />}
+        {tab === 'stats' && <StatsPage key={refreshKey} />}
+        {tab === 'mindmap' && <MindMapPage key={refreshKey} />}
         {tab === 'settings' && (
           <SettingsPage onImported={() => setRefreshKey(k => k + 1)} />
         )}

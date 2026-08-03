@@ -4,6 +4,19 @@ import { getSettings, saveSettings, DEFAULT_SETTINGS } from './settings';
 const DAYS_KEY = 'et_days';
 const MINDMAP_KEY = 'et_mindmap';
 
+// Change notifications, so the server sync layer (server.ts) can push after
+// any write without the store knowing it exists.
+const storeListeners = new Set<() => void>();
+
+export function subscribeStore(fn: () => void): () => void {
+  storeListeners.add(fn);
+  return () => { storeListeners.delete(fn); };
+}
+
+function notifyStore(): void {
+  storeListeners.forEach(fn => fn());
+}
+
 function getDefaultTasks(): Task[] {
   return [
     { id: crypto.randomUUID(), name: 'Exercise', minutes: 30, completed: false },
@@ -61,6 +74,7 @@ export function saveDayData(data: DayData): void {
   all[data.date] = data;
   try {
     localStorage.setItem(DAYS_KEY, JSON.stringify(all));
+    notifyStore();
   } catch {
     // quota exceeded — silently no-op; settings page prompts export
   }
@@ -69,6 +83,7 @@ export function saveDayData(data: DayData): void {
 export function saveAllDays(all: Record<string, DayData>): void {
   try {
     localStorage.setItem(DAYS_KEY, JSON.stringify(all));
+    notifyStore();
   } catch {
     /* no-op */
   }
@@ -148,6 +163,7 @@ export function getMindMap(): MindMapData {
 export function saveMindMap(data: MindMapData): void {
   try {
     localStorage.setItem(MINDMAP_KEY, JSON.stringify(data));
+    notifyStore();
   } catch {
     /* no-op */
   }
@@ -173,4 +189,5 @@ export function importAll(data: BackupData): void {
 export function clearAll(): void {
   localStorage.removeItem(DAYS_KEY);
   localStorage.removeItem(MINDMAP_KEY);
+  notifyStore();
 }

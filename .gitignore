@@ -12,6 +12,13 @@ dist
 dist-ssr
 *.local
 
+# Desktop server build output
+server/release
+server/build
+__pycache__
+# PyInstaller scratch dirs from running it without the npm script's --workpath
+/build
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -1201,3 +1201,126 @@ body.theme-light .mindmap-line {
 body.theme-light .task-item:hover {
   background: var(--bg-hover);
 }
+
+/* ===== DEMO BANNER ===== */
+.demo-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.demo-banner a {
+  color: var(--accent-glow);
+}
+
+.demo-banner-close {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 4px 8px;
+  flex-shrink: 0;
+}
+
+.demo-banner-close:hover {
+  color: var(--text);
+}
+
+/* ===== NETWORK SETTINGS ===== */
+a.btn {
+  display: inline-block;
+  text-decoration: none;
+  text-align: center;
+}
+
+.btn-small {
+  padding: 4px 10px;
+  font-size: 12.5px;
+}
+
+.settings-row input[type="text"] {
+  width: 180px;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+}
+
+.settings-row input[type="text"]:focus {
+  border-color: var(--accent);
+}
+
+.net-block {
+  border-top: 1px solid var(--border);
+  margin-top: 14px;
+  padding-top: 14px;
+}
+
+.net-block h4 {
+  font-size: 13px;
+  color: var(--text);
+  margin-bottom: 8px;
+  letter-spacing: 0.3px;
+}
+
+.net-address {
+  font-size: 13.5px;
+  padding: 2px 0;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.net-address a {
+  color: var(--accent-glow);
+  text-decoration: none;
+}
+
+.net-address a:hover {
+  text-decoration: underline;
+}
+
+.net-warning {
+  color: var(--warning);
+}
+
+.pair-panel {
+  margin-top: 12px;
+  padding: 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  text-align: center;
+}
+
+.pair-code {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: var(--accent-glow);
+  margin: 8px 0;
+}
+
+.pair-qr {
+  display: inline-block;
+  background: #fff;
+  border-radius: 10px;
+  padding: 10px;
+  margin: 8px 0;
+}
+
+.pair-qr img {
+  display: block;
+  width: 180px;
+  height: 180px;
+}

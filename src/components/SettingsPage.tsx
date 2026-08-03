@@ -2,6 +2,8 @@ import { useRef, useState } from 'react';
 import type { BackupData, Settings } from '../types';
 import { useSettings, DEFAULT_SETTINGS } from '../settings';
 import { exportAll, importAll } from '../store';
+import { isServerBacked, isDemoHost, DOWNLOAD_URL } from '../server';
+import { NetworkSettings } from './NetworkSettings';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -152,12 +154,22 @@ export function SettingsPage({ onImported }: Props) {
         </div>
       </div>
 
+      {isServerBacked() && <NetworkSettings />}
+
       <div className="settings-section">
         <h3>Your data</h3>
-        <p className="settings-hint">
-          Everything lives in your browser's local storage. Export a backup if you want to keep
-          it safe or move it to another device.
-        </p>
+        {isServerBacked() ? (
+          <p className="settings-hint">
+            Data is stored on the computer running EverythingTracker and shared
+            with every paired device. Backups still work the same way.
+          </p>
+        ) : (
+          <p className="settings-hint">
+            Everything lives in this browser's local storage, so clearing
+            browser data erases it. Export a backup if you want to keep it safe
+            or move it to another device.
+          </p>
+        )}
         <div className="settings-actions">
           <button className="btn btn-primary" onClick={handleExport}>Export backup</button>
           <button className="btn btn-secondary" onClick={handleImportClick}>Import backup</button>
@@ -173,6 +185,22 @@ export function SettingsPage({ onImported }: Props) {
           <div className={`settings-message ${message.kind}`}>{message.text}</div>
         )}
       </div>
+
+      {!isServerBacked() && isDemoHost() && (
+        <div className="settings-section">
+          <h3>Desktop app</h3>
+          <p className="settings-hint">
+            This site is the try-before-you-download demo. The desktop app
+            stores your data on disk, keeps working offline, and serves the
+            tracker to every device on your home network.
+          </p>
+          <div className="settings-actions">
+            <a className="btn btn-primary" href={DOWNLOAD_URL}>
+              Download EverythingTracker.exe
+            </a>
+          </div>
+        </div>
+      )}
 
       <div className="settings-section">
         <h3>Reset</h3>
