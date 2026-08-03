@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import type { MindMapNode, MindMapData } from '../types';
 import { getMindMap, saveMindMap } from '../store';
 import { useSettings } from '../settings';
+import { uid } from '../uid';
 import { autoArrangeNodes } from './mindmap/autoArrange';
 import { MindMapToolbar } from './mindmap/MindMapToolbar';
 import { MindMapNodeView } from './mindmap/MindMapNodeView';
@@ -125,7 +126,7 @@ export function MindMapPage() {
     const angle = Math.random() * Math.PI * 2;
     const dist = 200;
     const newNode: MindMapNode = {
-      id: crypto.randomUUID(),
+      id: uid(),
       text: 'New thought',
       x: parent.x + Math.cos(angle) * dist,
       y: parent.y + Math.sin(angle) * dist,

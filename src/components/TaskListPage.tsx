@@ -4,6 +4,7 @@ import { dateToKey, getDayData, saveDayData, getStreak, isRestDay } from '../sto
 import { useSettings } from '../settings';
 import { playCompletionSound, playAllCompleteSound } from '../sounds';
 import { EditTaskModal } from './EditTaskModal';
+import { uid } from '../uid';
 
 function formatDate(dateKey: string): string {
   const d = new Date(dateKey + 'T00:00:00');
@@ -148,7 +149,7 @@ export function TaskListPage({ onOpenTimer, onAllComplete, refreshKey }: Props) 
   const addTask = () => {
     if (!interactable) return;
     const newTask: Task = {
-      id: crypto.randomUUID(),
+      id: uid(),
       name: 'New task',
       minutes: 30,
       completed: false,

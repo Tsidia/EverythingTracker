@@ -1,5 +1,6 @@
 import type { BackupData, DayData, MindMapData, MindMapNode, Task } from './types';
 import { getSettings, saveSettings, DEFAULT_SETTINGS } from './settings';
+import { uid } from './uid';
 
 const DAYS_KEY = 'et_days';
 const MINDMAP_KEY = 'et_mindmap';
@@ -19,11 +20,11 @@ function notifyStore(): void {
 
 function getDefaultTasks(): Task[] {
   return [
-    { id: crypto.randomUUID(), name: 'Exercise', minutes: 30, completed: false },
-    { id: crypto.randomUUID(), name: 'Focused work', minutes: 60, completed: false },
-    { id: crypto.randomUUID(), name: 'Read', minutes: 20, completed: false },
-    { id: crypto.randomUUID(), name: 'Learn something new', minutes: 30, completed: false },
-    { id: crypto.randomUUID(), name: 'Meditate', minutes: 15, completed: false, specialTimer: 'meditation' },
+    { id: uid(), name: 'Exercise', minutes: 30, completed: false },
+    { id: uid(), name: 'Focused work', minutes: 60, completed: false },
+    { id: uid(), name: 'Read', minutes: 20, completed: false },
+    { id: uid(), name: 'Learn something new', minutes: 30, completed: false },
+    { id: uid(), name: 'Meditate', minutes: 15, completed: false, specialTimer: 'meditation' },
   ];
 }
 
