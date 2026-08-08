@@ -290,10 +290,16 @@ class Handler(BaseHTTPRequestHandler):
 
     def _is_host_machine(self):
         """True when the request comes from the machine the tracker runs on,
-        whichever of its own addresses it arrived through: loopback, the LAN
-        address, or the friendly name (which resolves to the LAN address)."""
-        ip = self._client_ip()
-        return ip.startswith("127.") or ip == "::1" or ip in netutil.lan_ips()
+        whichever of its own addresses it arrived through: loopback, a LAN
+        address, or the friendly name.
+
+        That name resolves to this machine's link-local IPv6 addresses before
+        its IPv4 one, so the host's own browser commonly arrives from an
+        fe80:: address; own_ips() covers both families for exactly that
+        reason.
+        """
+        ip = netutil.strip_zone(self._client_ip())
+        return ip.startswith("127.") or ip == "::1" or ip in netutil.own_ips()
 
     # -- routing --
 
