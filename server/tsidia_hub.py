@@ -13,6 +13,7 @@ installed but not currently running. This module is deliberately
 self-contained (stdlib, plus zeroconf if available) so other projects can
 vendor it unchanged.
 """
+import errno
 import json
 import os
 import re
@@ -97,9 +98,9 @@ def _app_alive(port):
         return False
 
 
-def _hub_alive(port):
+def _hub_alive(port, timeout=1):
     try:
-        with urlopen(f"http://127.0.0.1:{port}/tsidia/api/ping", timeout=1) as r:
+        with urlopen(f"http://127.0.0.1:{port}/tsidia/api/ping", timeout=timeout) as r:
             return json.loads(r.read().decode("utf-8")).get("app") == "TsidiaHub"
     except Exception:
         return False
@@ -229,16 +230,24 @@ class Hub:
             self._stop.wait(RETRY_SECONDS)
 
     def _claim(self):
-        """Try each hub port: an existing hub means we are a client; a free
-        port means we lead; anything else squatting means try the next."""
+        """Join the hub wherever one is running; lead only when there is none.
+
+        Every port is checked for a hub before any is bound, so a hub that had
+        to settle for 8080 is joined rather than met with a second one on 80.
+        A port that refuses us is asked again, patiently, before it counts as
+        squatted: the quick check misses a hub that is busy or that won a
+        log-in race a moment ago, and taking either for a squatter would open
+        a second hub on the next port.
+        """
         for port in HUB_PORTS:
             if _hub_alive(port):
-                self.role, self.port, self.warning = "client", port, None
-                return None
+                return self._join(port)
+        for port in HUB_PORTS:
             try:
                 return _listen(port, self)
             except OSError:
-                continue
+                if _hub_alive(port, timeout=5):
+                    return self._join(port)
         self.role, self.port = "unavailable", None
         self.warning = (
             "Ports 80 and 8080 are both in use by other programs, so the "
@@ -246,16 +255,33 @@ class Hub:
         )
         return None
 
+    def _join(self, port):
+        self.role, self.port, self.warning = "client", port, None
+        return None
+
 
 class _HubServer(ThreadingHTTPServer):
-    # Windows lets a second process bind an already-held port unless reuse is
-    # off; two hubs fighting over 80 would be worse than no hub.
+    """Holds its port exclusively: two hubs fighting over 80 would be worse
+    than no hub.
+
+    Turning SO_REUSEADDR off is not enough on Windows. Without
+    SO_EXCLUSIVEADDRUSE, an IPv4 socket and another process's dual-stack IPv6
+    socket can hold the same port at once, each receiving only its own
+    family's connections, so two hubs could each believe they owned port 80.
+    With it, Windows refuses the second bind whichever family comes first.
+    """
+
     allow_reuse_address = False
     daemon_threads = True
 
     def __init__(self, addr, handler, hub):
         self.hub = hub
         super().__init__(addr, handler)
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):  # Windows only
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
 
 
 class _HubServer6(_HubServer):
@@ -282,14 +308,28 @@ def _listen(port, hub):
     prefers IPv6. That is the whole point of the name, so the hub listens on
     both.
 
-    IPv4 is a fallback rather than an error: where IPv6 is disabled the
-    dual-stack socket cannot be created at all, and a hub reachable on one
-    family beats no hub.
+    IPv4 is a fallback for when IPv6 itself is missing: where it is disabled
+    the dual-stack socket cannot be created at all, and a hub reachable on one
+    family beats no hub. It is never a fallback for a port that is already
+    taken, because that owner may be another hub, and an IPv4-only socket
+    beside it would split the address between two hubs.
     """
     try:
         return _HubServer6(("::", port), _HubHandler, hub=hub)
-    except OSError:
-        return _HubServer(("0.0.0.0", port), _HubHandler, hub=hub)
+    except OSError as e:
+        if _port_taken(e):
+            raise
+    return _HubServer(("0.0.0.0", port), _HubHandler, hub=hub)
+
+
+# Bind errors meaning the port already has an owner. Python reports Windows'
+# WSAEADDRINUSE as 10048 but maps WSAEACCES (10013: a port held exclusively or
+# reserved by Windows) to EACCES, so both forms are listed.
+_PORT_TAKEN = {errno.EADDRINUSE, errno.EACCES, 10048, 10013}
+
+
+def _port_taken(e):
+    return e.errno in _PORT_TAKEN or getattr(e, "winerror", None) in _PORT_TAKEN
 
 
 def _peer_ip(addr):
@@ -447,7 +487,7 @@ class _HubHandler(BaseHTTPRequestHandler):
                     shutil.copyfileobj(resp, self.wfile, 64 * 1024)
                 else:
                     self.wfile.write(buffered)
-        except (BrokenPipeError, ConnectionResetError):
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
             pass
         finally:
             conn.close()
