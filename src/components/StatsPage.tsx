@@ -1,7 +1,17 @@
 import { useState, useMemo } from 'react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
 import { getAllDays, dateToKey, isRestDay } from '../store';
 import type { TimeRange } from '../types';
+
+// Chart tooltips follow the theme through the CSS variables.
+const TOOLTIP_STYLE = {
+  background: 'var(--bg-card)',
+  border: '1px solid var(--border)',
+  borderRadius: 8,
+  color: 'var(--text)',
+  boxShadow: 'var(--shadow)',
+};
+const TOOLTIP_LABEL_STYLE = { color: 'var(--accent-glow)', fontWeight: 600 };
 
 function getDateRange(range: TimeRange, customStart?: string, customEnd?: string): [Date, Date] {
   const end = new Date();
@@ -130,23 +140,31 @@ export function StatsPage() {
       <div className="stats-section">
         <h3>Daily Productive Minutes</h3>
         <ResponsiveContainer width="100%" height={280}>
-          <LineChart data={dailyData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+          <AreaChart data={dailyData}>
+            <defs>
+              <linearGradient id="stats-area-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" style={{ stopColor: 'var(--accent)', stopOpacity: 0.35 }} />
+                <stop offset="100%" style={{ stopColor: 'var(--accent)', stopOpacity: 0 }} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
             <XAxis dataKey="date" stroke="var(--text-dim)" fontSize={11} />
             <YAxis stroke="var(--text-dim)" fontSize={11} />
             <Tooltip
-              contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--text)' }}
-              labelStyle={{ color: 'var(--accent-glow)' }}
+              contentStyle={TOOLTIP_STYLE}
+              labelStyle={TOOLTIP_LABEL_STYLE}
+              cursor={{ stroke: 'var(--accent)', strokeOpacity: 0.4 }}
             />
-            <Line
+            <Area
               type="monotone"
               dataKey="minutes"
               stroke="var(--accent)"
-              strokeWidth={2}
-              dot={{ r: 2, fill: 'var(--accent-glow)' }}
+              strokeWidth={2.5}
+              fill="url(#stats-area-fill)"
+              dot={{ r: 2, fill: 'var(--accent-glow)', strokeWidth: 0 }}
               activeDot={{ r: 5, fill: 'var(--accent-glow)' }}
             />
-          </LineChart>
+          </AreaChart>
         </ResponsiveContainer>
       </div>
 
@@ -155,14 +173,21 @@ export function StatsPage() {
         <h3>Time per Task (total minutes)</h3>
         <ResponsiveContainer width="100%" height={280}>
           <BarChart data={taskBreakdown}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#2d2d44" />
-            <XAxis dataKey="name" stroke="#8888a0" fontSize={11} />
-            <YAxis stroke="#8888a0" fontSize={11} />
+            <defs>
+              <linearGradient id="stats-bar-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" style={{ stopColor: 'var(--accent)' }} />
+                <stop offset="100%" style={{ stopColor: 'var(--accent)', stopOpacity: 0.55 }} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+            <XAxis dataKey="name" stroke="var(--text-dim)" fontSize={11} />
+            <YAxis stroke="var(--text-dim)" fontSize={11} />
             <Tooltip
-              contentStyle={{ background: '#1a1a24', border: '1px solid #2d2d44', borderRadius: 8 }}
-              labelStyle={{ color: '#a29bfe' }}
+              contentStyle={TOOLTIP_STYLE}
+              labelStyle={TOOLTIP_LABEL_STYLE}
+              cursor={{ fill: 'var(--accent-faint)' }}
             />
-            <Bar dataKey="totalMinutes" fill="var(--accent)" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="totalMinutes" fill="url(#stats-bar-fill)" radius={[6, 6, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>

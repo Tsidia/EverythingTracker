@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import type { CSSProperties } from 'react';
 import type { MindMapNode, MindMapData } from '../types';
 import { getMindMap, saveMindMap } from '../store';
 import { useSettings } from '../settings';
@@ -288,6 +289,13 @@ export function MindMapPage() {
 
   const centerX = wrapSize.w / 2;
   const centerY = wrapSize.h / 2;
+  // Background dot grid, anchored to the map origin so it moves with pan/zoom.
+  const gridStyle = {
+    '--grid-x': `${data.viewX + centerX}px`,
+    '--grid-y': `${data.viewY + centerY}px`,
+    '--grid-size': `${28 * data.zoom}px`,
+    '--grid-zoom': Math.max(0.6, Math.min(1.6, data.zoom)),
+  } as CSSProperties;
 
   return (
     <div className="mindmap-page">
@@ -303,6 +311,7 @@ export function MindMapPage() {
       <div
         className="mindmap-canvas-wrap"
         ref={wrapRef}
+        style={gridStyle}
         onMouseDown={handleMouseDown}
         onWheel={handleWheel}
       >

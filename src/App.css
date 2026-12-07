@@ -19,24 +19,54 @@
   --warning: #feca57;
   --border: #2d2d44;
   --shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
   --gradient-fire: linear-gradient(135deg, #ff6b6b, #feca57, #ff9ff3);
   --gradient-cool: linear-gradient(135deg, #6c5ce7, #a29bfe, #74b9ff);
+  --gradient-accent: linear-gradient(135deg, #6c5ce7, #5b7cfa);
+  /* Tints of the accent for pills, badges and glows */
+  --accent-soft: rgba(108, 92, 231, 0.16);
+  --accent-faint: rgba(108, 92, 231, 0.07);
+  --accent-shadow: rgba(108, 92, 231, 0.45);
+  /* Frosted bars (nav, mind map toolbar) let the backdrop show through */
+  --glass: rgba(22, 22, 32, 0.72);
+  /* Backdrop: drifting colour wash plus a faded dot grid */
+  --aura-1: rgba(108, 92, 231, 0.32);
+  --aura-2: rgba(116, 185, 255, 0.17);
+  --aura-3: rgba(255, 159, 243, 0.13);
+  --aura-4: rgba(0, 206, 201, 0.13);
+  --dot: rgba(255, 255, 255, 0.065);
 }
 
+/* Light mode: a muted lavender-grey page instead of near-white, cards a
+   step lighter than the page rather than pure white, and a deeper, more
+   saturated accent so it holds up against the light surfaces. */
 body.theme-light {
-  --bg: #f6f6fb;
-  --bg-card: #ffffff;
-  --bg-hover: #eeeef5;
-  --text: #1c1c2a;
-  --text-dim: #6a6a80;
-  --accent: #6c5ce7;
-  --accent-glow: #5a4bd1;
-  --success: #00a89e;
-  --success-glow: #2bb8a6;
-  --danger: #e55353;
-  --warning: #d99020;
-  --border: #dedeed;
-  --shadow: 0 4px 16px rgba(40, 40, 80, 0.08);
+  --bg: #e6e4f0;
+  --bg-card: #f6f5fb;
+  --bg-hover: #ebe9f5;
+  --text: #17152b;
+  --text-dim: #555170;
+  --accent: #5a37e6;
+  --accent-glow: #4424cc;
+  --success: #0b9488;
+  --success-glow: #0f9f92;
+  --danger: #d63b4a;
+  --warning: #b46c00;
+  --border: #d2cee3;
+  --shadow: 0 1px 2px rgba(40, 30, 90, 0.06), 0 8px 24px rgba(60, 40, 140, 0.1);
+  --card-shadow: 0 1px 2px rgba(40, 30, 90, 0.05), 0 4px 14px rgba(60, 40, 140, 0.07);
+  --gradient-fire: linear-gradient(135deg, #e8453c, #f08c00, #d6339c);
+  --gradient-cool: linear-gradient(135deg, #5a37e6, #7b2ff0 45%, #1d6ff2);
+  --gradient-accent: linear-gradient(135deg, #5a37e6, #2f63ee);
+  --accent-soft: rgba(90, 55, 230, 0.13);
+  --accent-faint: rgba(90, 55, 230, 0.06);
+  --accent-shadow: rgba(90, 55, 230, 0.35);
+  --glass: rgba(242, 240, 250, 0.72);
+  --aura-1: rgba(124, 92, 255, 0.26);
+  --aura-2: rgba(29, 111, 242, 0.2);
+  --aura-3: rgba(255, 110, 170, 0.17);
+  --aura-4: rgba(0, 180, 165, 0.15);
+  --dot: rgba(70, 50, 150, 0.14);
 }
 
 body {
@@ -45,6 +75,56 @@ body {
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   min-height: 100vh;
   overflow-x: hidden;
+  transition: background-color 0.3s;
+}
+
+/* ===== BACKDROP ===== */
+/* Both layers sit behind all content (z-index -1 in the root stacking
+   context) and are fixed, so they fill the empty space around the content
+   on every page without scrolling away. */
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  pointer-events: none;
+  z-index: -1;
+}
+
+body::before {
+  inset: -15%;
+  background:
+    radial-gradient(38% 42% at 14% 18%, var(--aura-1), transparent 70%),
+    radial-gradient(34% 40% at 88% 12%, var(--aura-2), transparent 70%),
+    radial-gradient(42% 38% at 78% 88%, var(--aura-3), transparent 70%),
+    radial-gradient(30% 34% at 12% 86%, var(--aura-4), transparent 70%);
+  animation: aura-drift 48s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+body::after {
+  inset: 0;
+  background-image: radial-gradient(var(--dot) 1.2px, transparent 1.6px);
+  background-size: 24px 24px;
+  /* Strongest at the edges, where the page is empty, fading under the content */
+  -webkit-mask-image: radial-gradient(ellipse 70% 65% at 50% 45%, transparent 35%, #000 100%);
+  mask-image: radial-gradient(ellipse 70% 65% at 50% 45%, transparent 35%, #000 100%);
+}
+
+/* The mind map draws its own grid that pans and zooms with the canvas */
+body:has(.mindmap-page)::after {
+  display: none;
+}
+
+@keyframes aura-drift {
+  0% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  50% { transform: translate(3%, -2%) rotate(4deg) scale(1.05); }
+  100% { transform: translate(-3%, 2%) rotate(-3deg) scale(1.02); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before {
+    animation: none;
+  }
 }
 
 #root {
@@ -62,7 +142,9 @@ body {
   display: flex;
   gap: 4px;
   padding: 12px 20px;
-  background: var(--bg-card);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
   border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
@@ -89,8 +171,9 @@ body {
 }
 
 .nav-btn.active {
-  color: var(--accent-glow);
-  background: rgba(108, 92, 231, 0.15);
+  color: #fff;
+  background: var(--gradient-accent);
+  box-shadow: 0 4px 14px var(--accent-shadow);
 }
 
 .nav-right {
@@ -132,8 +215,9 @@ body {
 }
 
 .nav-icon.active {
-  color: var(--accent-glow);
-  background: rgba(108, 92, 231, 0.15);
+  color: #fff;
+  background: var(--gradient-accent);
+  box-shadow: 0 4px 14px var(--accent-shadow);
 }
 
 .app-main {
@@ -159,8 +243,10 @@ body {
 }
 
 .day-header h2 {
-  font-size: 28px;
-  font-weight: 700;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  filter: drop-shadow(0 2px 14px var(--accent-shadow));
   background: var(--gradient-cool);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -175,7 +261,7 @@ body {
 
 .rest-day-badge {
   display: inline-block;
-  background: rgba(108, 92, 231, 0.2);
+  background: var(--accent-soft);
   color: var(--accent-glow);
   padding: 2px 12px;
   border-radius: 12px;
@@ -194,6 +280,7 @@ body {
   border-radius: 12px;
   margin-bottom: 20px;
   font-size: 14px;
+  box-shadow: var(--card-shadow);
   transition: all 0.3s;
 }
 
@@ -255,12 +342,14 @@ body {
   cursor: pointer;
   transition: all 0.2s;
   user-select: none;
+  box-shadow: var(--card-shadow);
 }
 
 .task-item:hover {
   background: var(--bg-hover);
   border-color: var(--accent);
   transform: translateX(4px);
+  box-shadow: var(--card-shadow), -4px 0 0 0 var(--accent), 0 4px 18px var(--accent-faint);
 }
 
 .task-item.completed {
@@ -353,6 +442,7 @@ body {
   background: var(--success);
   border-color: var(--success);
   color: #fff;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--success) 45%, transparent);
 }
 
 .task-name {
@@ -372,8 +462,9 @@ body {
 .task-total {
   padding: 14px 16px;
   margin-top: 12px;
-  background: rgba(108, 92, 231, 0.1);
+  background: linear-gradient(135deg, var(--accent-soft), var(--accent-faint)), var(--bg-card);
   border: 1px solid var(--accent);
+  box-shadow: 0 6px 22px var(--accent-faint);
   border-radius: 10px;
   font-weight: 700;
   font-size: 16px;
@@ -393,7 +484,7 @@ body {
 .total-progress-track {
   width: 100%;
   height: 6px;
-  background: var(--bg);
+  background: var(--accent-soft);
   border-radius: 3px;
   overflow: hidden;
 }
@@ -402,6 +493,7 @@ body {
   height: 100%;
   border-radius: 3px;
   background: var(--gradient-cool);
+  box-shadow: 0 0 10px var(--accent-shadow);
   transition: width 0.4s ease;
 }
 
@@ -426,6 +518,7 @@ body {
 .add-task-btn:hover {
   border-color: var(--accent);
   color: var(--accent-glow);
+  background: var(--accent-faint);
 }
 
 /* Day nav arrows */
@@ -478,6 +571,7 @@ body {
 .edit-modal {
   background: var(--bg-card);
   border: 1px solid var(--border);
+  box-shadow: var(--shadow), 0 0 0 1px var(--accent-faint), 0 20px 60px var(--accent-faint);
   border-radius: 16px;
   padding: 28px;
   width: 380px;
@@ -515,6 +609,7 @@ body {
 
 .edit-field input:focus {
   border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .edit-checkbox {
@@ -549,12 +644,14 @@ body {
 }
 
 .btn-primary {
-  background: var(--accent);
+  background: var(--gradient-accent);
   color: #fff;
+  box-shadow: 0 3px 12px var(--accent-shadow);
 }
 
 .btn-primary:hover {
-  background: var(--accent-glow);
+  filter: brightness(1.12);
+  box-shadow: 0 5px 18px var(--accent-shadow);
 }
 
 .btn-secondary {
@@ -591,6 +688,7 @@ body {
 .timer-modal {
   background: var(--bg-card);
   border: 1px solid var(--border);
+  box-shadow: var(--shadow), 0 0 80px var(--accent-soft);
   border-radius: 20px;
   padding: 40px;
   width: 420px;
@@ -620,7 +718,7 @@ body {
 .timer-progress-track {
   width: 100%;
   height: 8px;
-  background: var(--bg);
+  background: var(--accent-soft);
   border-radius: 4px;
   margin-bottom: 28px;
   overflow: hidden;
@@ -630,6 +728,7 @@ body {
   height: 100%;
   border-radius: 4px;
   background: var(--gradient-cool);
+  box-shadow: 0 0 12px var(--accent-shadow);
   transition: width 0.5s linear;
 }
 
@@ -740,7 +839,9 @@ body {
 }
 
 .stats-page h2 {
-  font-size: 24px;
+  font-size: 26px;
+  font-weight: 800;
+  filter: drop-shadow(0 2px 14px var(--accent-shadow));
   margin-bottom: 20px;
   background: var(--gradient-cool);
   -webkit-background-clip: text;
@@ -762,8 +863,9 @@ body {
 }
 
 .stats-filters .btn.active {
-  background: var(--accent);
+  background: var(--gradient-accent);
   color: #fff;
+  box-shadow: 0 3px 12px var(--accent-shadow);
 }
 
 .stats-filters input[type="date"] {
@@ -781,6 +883,7 @@ body {
   border-radius: 14px;
   padding: 24px;
   margin-bottom: 20px;
+  box-shadow: var(--card-shadow);
 }
 
 .stats-section h3 {
@@ -796,8 +899,9 @@ body {
 }
 
 .completion-ring {
-  font-size: 48px;
+  font-size: 52px;
   font-weight: 900;
+  filter: drop-shadow(0 2px 16px var(--accent-shadow));
   background: var(--gradient-cool);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -822,7 +926,9 @@ body {
   display: flex;
   gap: 8px;
   padding: 10px 16px;
-  background: var(--bg-card);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
   border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
   align-items: center;
@@ -867,6 +973,11 @@ body {
   overflow: hidden;
   position: relative;
   cursor: grab;
+  /* Grid anchored to the map's origin, so it pans and zooms with the nodes.
+     MindMapPage sets the three variables from the current view. */
+  background-image: radial-gradient(var(--dot) calc(1.2px * var(--grid-zoom, 1)), transparent calc(1.6px * var(--grid-zoom, 1)));
+  background-size: var(--grid-size, 28px) var(--grid-size, 28px);
+  background-position: var(--grid-x, 0px) var(--grid-y, 0px);
 }
 
 .mindmap-canvas-wrap:active {
@@ -894,12 +1005,12 @@ body {
 }
 
 .mindmap-node:hover {
-  box-shadow: 0 0 20px rgba(108, 92, 231, 0.4);
+  box-shadow: 0 0 20px var(--accent-shadow);
 }
 
 .mindmap-node.selected {
   border-color: var(--accent-glow);
-  box-shadow: 0 0 24px rgba(162, 155, 254, 0.5);
+  box-shadow: 0 0 0 3px var(--accent-soft), 0 0 26px var(--accent-shadow);
 }
 
 .mindmap-node-text {
@@ -999,7 +1110,7 @@ body {
   margin-top: 16px;
   padding: 10px 14px;
   border-radius: 8px;
-  background: rgba(108, 92, 231, 0.06);
+  background: var(--accent-faint);
   border: 1px dashed var(--border);
   color: var(--text-dim);
   font-size: 12px;
@@ -1029,7 +1140,9 @@ body {
 }
 
 .settings-page h2 {
-  font-size: 24px;
+  font-size: 26px;
+  font-weight: 800;
+  filter: drop-shadow(0 2px 14px var(--accent-shadow));
   margin-bottom: 20px;
   background: var(--gradient-cool);
   -webkit-background-clip: text;
@@ -1043,7 +1156,7 @@ body {
   border-radius: 14px;
   padding: 20px 24px;
   margin-bottom: 16px;
-  box-shadow: var(--shadow);
+  box-shadow: var(--card-shadow);
 }
 
 .settings-section h3 {
@@ -1120,7 +1233,7 @@ body {
 }
 
 .segmented button.active {
-  background: var(--accent);
+  background: var(--gradient-accent);
   color: #fff;
 }
 
@@ -1150,9 +1263,10 @@ body {
 }
 
 .day-toggle.active {
-  background: var(--accent);
+  background: var(--gradient-accent);
   color: #fff;
   border-color: var(--accent);
+  box-shadow: 0 3px 10px var(--accent-shadow);
 }
 
 .settings-actions {
@@ -1186,11 +1300,11 @@ body {
 
 /* Light-mode-only tweaks */
 body.theme-light .timer-overlay {
-  background: rgba(30, 30, 60, 0.35);
+  background: rgba(60, 40, 150, 0.28);
 }
 
 body.theme-light .edit-overlay {
-  background: rgba(30, 30, 60, 0.25);
+  background: rgba(60, 40, 150, 0.2);
 }
 
 body.theme-light .mindmap-line {
@@ -1208,7 +1322,7 @@ body.theme-light .task-item:hover {
   align-items: center;
   gap: 12px;
   padding: 10px 16px;
-  background: var(--bg-card);
+  background: var(--glass);
   border-bottom: 1px solid var(--border);
   color: var(--text-dim);
   font-size: 13px;
