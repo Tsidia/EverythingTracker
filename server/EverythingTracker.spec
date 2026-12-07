@@ -59,7 +59,14 @@ exe = EXE(
     strip=False,
     upx=False,
     upx_exclude=[],
-    runtime_tmpdir=None,
+    # Unpack under LOCALAPPDATA, not %TEMP%. The server runs from log-in to
+    # shutdown, and Storage Sense / Disk Cleanup delete unlocked files that
+    # have sat in %TEMP% for a while, which took the web build and pair.html
+    # out from under a running server. The bootloader expands %LOCALAPPDATA%
+    # at launch, so this is the local app data of whichever machine and user
+    # runs the exe. Must match common.RUNTIME_DIR, whose sweep clears the
+    # folders of copies that were killed instead of exiting.
+    runtime_tmpdir=r'%LOCALAPPDATA%\EverythingTracker\runtime',
     # Windowed: no console flashes when the log-in task fires. Startup errors
     # still surface, via the handler in tracker.py.
     console=False,

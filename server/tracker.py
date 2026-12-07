@@ -26,6 +26,10 @@ def _fatal(exc):
 
 def main():
     try:
+        from common import sweep_stale_runtimes
+
+        sweep_stale_runtimes()
+
         import webapp
 
         webapp.main(open_browser="--serve" not in sys.argv[1:])
